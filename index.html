@@ -58,7 +58,7 @@ h2{ font-size:18px; margin:20px 0 8px; }
 .card{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; }
 .card>.btn{ margin-top:12px; }
 .card>label:first-child{ margin-top:0; }
-.year{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:18px 4px 8px; font-size:17px; font-weight:700; }
+.year{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:14px 4px 6px; font-size:16px; font-weight:700; }
 .year small{ font-size:14px; font-weight:400; color:var(--muted); }
 .list{ background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
 .row{ display:flex; width:100%; gap:12px; text-align:left; padding:12px 14px; align-items:flex-start; min-height:56px; }
@@ -71,6 +71,16 @@ h2{ font-size:18px; margin:20px 0 8px; }
 .row .who{ display:block; font-size:15px; }
 .row .amt{ flex:none; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; text-align:right; }
 .row .amt small{ display:block; font-size:13px; font-weight:400; color:var(--muted); }
+.row.gift{ min-height:44px; padding:7px 12px; gap:8px; align-items:baseline; line-height:1.3; }
+.row.gift .ic{ font-size:17px; width:22px; }
+.row.gift .l1,.row.gift .l2{ display:flex; gap:2px 10px; justify-content:space-between; align-items:baseline; }
+.row.gift .l1 b{ flex:1; min-width:0; }
+.row.gift .l2{ flex-wrap:wrap; font-size:14px; }
+.row.gift .amt small{ display:inline; margin-right:8px; }
+.slot{ display:flex; gap:8px; } .slot+.slot,.slot-new,.slot-new+.slot{ margin-top:8px; }
+.slot select{ flex:1; }
+.slot button{ flex:none; width:46px; min-height:46px; color:var(--muted); font-size:18px; }
+.link{ min-height:44px; color:var(--accent); font-weight:600; font-size:15px; }
 .idea{ display:flex; align-items:center; gap:8px; padding-right:12px; }
 .idea+.idea{ border-top:1px solid var(--line); }
 .idea .row{ flex:1; min-width:0; }
@@ -187,14 +197,10 @@ details.card[open] summary{ margin-bottom:6px; }
 <div class="sheet" id="sheetGift" role="dialog" aria-modal="true" aria-labelledby="gTitle" hidden>
   <div class="sheet-head"><button id="gCancel">Abbrechen</button><h2 id="gTitle"></h2><button id="gSave">Sichern</button></div>
   <div class="sheet-body">
-    <label for="gToQ">Wer wird beschenkt?</label>
-    <div class="chips" id="gToSel"></div>
-    <input id="gToQ" placeholder="Name suchen oder neu eingeben" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false">
-    <div class="chips sug" id="gToSug"></div>
-    <label for="gFromQ">Wer schenkt?</label>
-    <div class="chips" id="gFromSel"></div>
-    <input id="gFromQ" placeholder="Name suchen oder neu eingeben" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false">
-    <div class="chips sug" id="gFromSug"></div>
+    <label for="gTo0">Wer wird beschenkt?</label>
+    <div id="gToSlots"></div>
+    <label for="gFrom0">Wer schenkt?</label>
+    <div id="gFromSlots"></div>
     <label for="gOcc">Anlass</label>
     <select id="gOcc"></select>
     <input id="gOccNew" placeholder="Name des neuen Anlasses" aria-label="Name des neuen Anlasses" autocomplete="off" style="margin-top:8px" hidden>
@@ -420,9 +426,10 @@ $('dialogNo').addEventListener('click', () => dialogDone && dialogDone(false));
 function giftRow(g, mode){
   const who = mode === 'to' ? 'von ' + esc(names(g.from)) : mode === 'from' ? 'an ' + esc(names(g.to))
     : `${esc(names(g.from))} <span class="muted">→</span> ${esc(names(g.to))}`;
-  return `<button class="row" data-gift="${esc(g.id)}"><span class="ic" aria-hidden="true">${kindOf(g.kind)[1]}</span><span class="main"><b>${esc(giftTitle(g))}</b>
-    <span class="who">${who}</span><span class="sub">${esc(fmtDate(g.date))} · ${esc(oName(g.occasionId))}</span>${g.note ? `<span class="sub">${esc(g.note)}</span>` : ''}</span>
-    ${g.amount !== null ? `<span class="amt">${fmtNum(g.amount)}${g.amount && mode && g[mode].length > 1 ? `<small>Anteil ${fmtNum(share(g, mode))}</small>` : ''}</span>` : ''}</button>`;
+  /* Jahr steht in der Gruppenüberschrift, die Notiz im geöffneten Geschenk */
+  return `<button class="row gift" data-gift="${esc(g.id)}"><span class="ic" aria-hidden="true">${kindOf(g.kind)[1]}</span><span class="main">
+    <span class="l1"><b>${esc(giftTitle(g))}${g.note ? ' <span role="img" aria-label="mit Notiz">📝</span>' : ''}</b>${g.amount !== null ? `<span class="amt">${g.amount && mode && g[mode].length > 1 ? `<small>Anteil ${fmtNum(share(g, mode))}</small>` : ''}${fmtNum(g.amount)}</span>` : ''}</span>
+    <span class="l2"><span>${who}</span><span class="muted">${esc(fmtDay(g.date))} ${esc(oName(g.occasionId))}</span></span></span></button>`;
 }
 function giftGroups(list, mode){
   const years = new Map();
@@ -563,10 +570,10 @@ $('dEdit').addEventListener('click', () => detail.type === 'person' ? openPerson
 $('dAdd').addEventListener('click', () => detail.dir === 'idea' ? openIdea(null, detail.id) : openGift(null, detail.type === 'person' ? { [detail.dir]: [detail.id] } : { occasionId: detail.id }));
 
 /* ---------- Geschenk erfassen ---------- */
-let gf = null, gfStart = '';   // gf: { id, from, to, kind, added:[neue Personen], idea:Id der übernommenen Idee }
-const gfPersons = () => state.persons.concat(gf.added);
-const PICK = { to: ['gToQ', 'gToSel', 'gToSug'], from: ['gFromQ', 'gFromSel', 'gFromSug'] };
-const gfSnapshot = () => JSON.stringify([gf.from, gf.to, gf.kind, ...['gToQ', 'gFromQ', 'gOcc', 'gOccNew', 'gDate', 'gWhat', 'gAmount', 'gNote'].map(i => $(i).value)]);
+let gf = null, gfStart = '';   // gf: { id, from, to, kind, idea:Id der übernommenen Idee }; from/to: Dropdowns [{ v:Personen-Id | '' | '__new', name:neuer Name }]
+const PICK = { to: 'gTo', from: 'gFrom' };
+const slotsOf = ids => (ids.length ? ids : ['']).map(v => ({ v, name: '' }));
+const gfSnapshot = () => JSON.stringify([gf.from.filter(x => x.v), gf.to.filter(x => x.v), gf.kind, ...['gOcc', 'gOccNew', 'gDate', 'gWhat', 'gAmount', 'gNote'].map(i => $(i).value)]);
 /* Neues Geschenk: Anlass vorschlagen, dessen festes Datum höchstens 14 Tage entfernt ist */
 function nearOccasion(){
   const t = today(), hit = state.occasions.find(o => o.day && Math.abs(new Date(nearest(o.day, t)) - new Date(t)) <= 14 * 864e5);
@@ -580,40 +587,35 @@ function nearest(md, ref){
 }
 function openGift(g, preset, ideaId = ''){
   const isNew = !g; g = Object.assign(createGift(), isNew ? { date: today(), occasionId: nearOccasion() } : g, preset);
-  gf = { id: g.id, from: [...g.from], to: [...g.to], kind: g.kind, added: [], idea: ideaId };
+  gf = { id: g.id, from: slotsOf(g.from), to: slotsOf(g.to), kind: g.kind, idea: ideaId };
   $('gTitle').textContent = isNew ? 'Neues Geschenk' : 'Geschenk bearbeiten';
   fillSelect($('gOcc'), [['', 'Bitte wählen'], ...sortedOcc().map(o => [o.id, o.name]), ['__new', '+ Neuer Anlass …']], g.occasionId);
   $('gOccNew').value = ''; $('gOccNew').hidden = true;
   $('gDate').value = g.date; $('gWhat').value = g.what; $('gAmount').value = g.amount === null ? '' : fmtNum(g.amount); $('gNote').value = g.note;
-  $('gToQ').value = $('gFromQ').value = ''; $('gErr').textContent = '';
+  $('gErr').textContent = '';
   $('gDelete').hidden = isNew; $('gSaveNext').hidden = !isNew;
   renderPick('to'); renderPick('from'); renderKind(); renderDateSug();
   gfStart = gfSnapshot(); openSheet('sheetGift');
 }
+/* Pro Person ein Dropdown. Bereits gewählte Namen (beide Seiten) sind in den anderen Dropdowns gesperrt. */
 function renderPick(dir){
-  const [q, sel, sug] = PICK[dir], other = dir === 'to' ? 'from' : 'to', text = clean($(q).value), all = gfPersons();
-  $(sel).innerHTML = gf[dir].map(id => { const n = (all.find(p => p.id === id) || { name: 'Unbekannt' }).name;
-    return `<button class="chip on" data-rm="${esc(id)}" aria-label="${esc(n)} entfernen">${esc(n)} ✕</button>`; }).join('');
-  const count = {}; state.gifts.forEach(g => g[dir].forEach(id => { count[id] = (count[id] || 0) + 1; }));
-  const free = all.filter(p => !gf[dir].includes(p.id) && !gf[other].includes(p.id) && (!text || fold(p.name).includes(fold(text))))
-    .sort((a, b) => (count[b.id] || 0) - (count[a.id] || 0) || cmp(a.name, b.name));
-  let h = free.slice(0, 10).map(p => `<button class="chip" data-add="${esc(p.id)}">${esc(p.name)}</button>`).join('');
-  if (text && !all.some(p => same(p.name, text))) h += `<button class="chip new" data-new="1">+ «${esc(text)}» neu erfassen</button>`;
-  if (text && all.some(p => same(p.name, text) && gf[other].includes(p.id))) h += '<span class="muted small">Ist bereits auf der anderen Seite gewählt.</span>';
-  if (free.length > 10) h += `<span class="muted small" style="align-self:center">${free.length - 10} weitere: Name tippen</span>`;
-  $(sug).innerHTML = h;
+  const l = gf[dir], id = PICK[dir], all = [...state.persons].sort((a, b) => cmp(a.name, b.name)), taken = new Set([...gf.to, ...gf.from].map(x => x.v));
+  $(id + 'Slots').innerHTML = l.map((x, i) => `<div class="slot"><select id="${id + i}" data-i="${i}"${i ? ` aria-label="Weitere Person ${i + 1}"` : ''}>
+    <option value="">Bitte wählen</option>${all.map(p => `<option value="${esc(p.id)}"${p.id === x.v ? ' selected' : taken.has(p.id) ? ' disabled' : ''}>${esc(p.name)}</option>`).join('')}
+    <option value="__new"${x.v === '__new' ? ' selected' : ''}>+ Neue Person …</option></select>${l.length > 1 ? `<button data-rm="${i}" aria-label="Person ${i + 1} entfernen">✕</button>` : ''}</div>${
+    x.v === '__new' ? `<input class="slot-new" id="${id + i}New" data-i="${i}" value="${esc(x.name)}" placeholder="Name der neuen Person" aria-label="Name der neuen Person" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false">` : ''}`).join('')
+    + (l.every(x => x.v) ? '<button class="link" data-more="1">+ Weitere Person</button>' : '');
 }
+const renderPicks = () => { renderPick('to'); renderPick('from'); renderDateSug(); };
 Object.keys(PICK).forEach(dir => {
-  const [q, sel, sug] = PICK[dir];
-  const add = id => { gf[dir].push(id); $(q).value = ''; renderPick('to'); renderPick('from'); renderDateSug(); };
-  const addNew = () => { const p = Object.assign(createPerson(), { id: uid(), name: clean($(q).value) }); gf.added.push(p); add(p.id); };
-  $(q).addEventListener('input', () => renderPick(dir));
-  $(q).addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault();
-    const hit = [...$(sug).querySelectorAll('[data-add]')].find(b => same(b.textContent, $(q).value)); const n = $(sug).querySelector('[data-new]');
-    if (hit) add(hit.dataset.add); else if (n) addNew(); });
-  $(sug).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.new) addNew(); else add(b.dataset.add); });
-  $(sel).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    gf[dir] = gf[dir].filter(x => x !== b.dataset.rm); renderPick('to'); renderPick('from'); renderDateSug(); });
+  const box = $(PICK[dir] + 'Slots');
+  box.addEventListener('change', e => { if (e.target.tagName !== 'SELECT') return;
+    const i = +e.target.dataset.i; gf[dir][i] = { v: e.target.value, name: '' }; renderPicks();
+    if (gf[dir][i].v === '__new') $(PICK[dir] + i + 'New').focus(); });
+  box.addEventListener('input', e => { if (e.target.tagName === 'INPUT') gf[dir][+e.target.dataset.i].name = e.target.value; });
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.more) gf[dir].push({ v: '', name: '' }); else gf[dir].splice(+b.dataset.rm, 1);
+    renderPicks(); });
 });
 function renderKind(){
   $('gKind').innerHTML = KINDS.map(k => `<button class="chip${k[0] === gf.kind ? ' on' : ''}" data-kind="${k[0]}" aria-pressed="${k[0] === gf.kind}">${k[1]} ${k[2]}</button>`).join('');
@@ -623,7 +625,7 @@ $('gKind').addEventListener('click', e => { const b = e.target.closest('button')
 /* Datumsvorschlag: festes Datum des Anlasses oder Geburtstag der einzigen beschenkten Person */
 function renderDateSug(){
   const o = occById($('gOcc').value), ref = $('gDate').value || today(); let md = o ? o.day : '';
-  if (o && o.birthday && gf.to.length === 1){ const p = personById(gf.to[0]); md = p && p.birthday ? p.birthday.slice(-5) : ''; }
+  if (o && o.birthday && gf.to.filter(x => x.v).length === 1){ const p = personById(gf.to.find(x => x.v).v); md = p && p.birthday ? p.birthday.slice(-5) : ''; }
   const d = md ? nearest(md, ref) : '';
   $('gDateSug').innerHTML = d && d !== $('gDate').value ? `<button class="chip new" data-date="${d}">${fmtDate(d)} übernehmen</button>` : '';
 }
@@ -634,9 +636,19 @@ $('gOcc').addEventListener('input', () => { const n = $('gOcc').value === '__new
 function fail(errId, text, focusId){ $(errId).textContent = text; toast(text); if (focusId) $(focusId).focus(); else $(errId).scrollIntoView({ block: 'center' }); return null; }
 function readGift(){
   const F = (t, f) => fail('gErr', t, f);
-  for (const d of ['to', 'from']){ const t = clean($(PICK[d][0]).value); if (t) return F(`«${t}» ist noch nicht übernommen. Name antippen oder Feld leeren.`, PICK[d][0]); }
-  if (!gf.to.length) return F('Bitte wählen, wer beschenkt wird.', 'gToQ');
-  if (!gf.from.length) return F('Bitte wählen, wer schenkt.', 'gFromQ');
+  const ids = { to: [], from: [] }, added = [];
+  for (const d of ['to', 'from']){
+    for (const [i, x] of gf[d].entries()){
+      let v = x.v; if (!v) continue;
+      if (v === '__new'){ const n = clean(x.name); if (!n) return F('Bitte den Namen der neuen Person eingeben.', PICK[d] + i + 'New');
+        let p = state.persons.concat(added).find(y => same(y.name, n));
+        if (!p){ p = Object.assign(createPerson(), { id: uid(), name: n }); added.push(p); }
+        v = p.id; if (d === 'from' && ids.to.includes(v)) return F(`${p.name} wird bereits beschenkt und kann nicht gleichzeitig schenken.`, PICK[d] + i + 'New'); }
+      if (d === 'from' && ids.to.includes(v)) return F(`${pName(v)} kann nicht gleichzeitig schenken und beschenkt werden.`, PICK[d] + i);
+      if (!ids[d].includes(v)) ids[d].push(v);
+    }
+    if (!ids[d].length) return F(d === 'to' ? 'Bitte wählen, wer beschenkt wird.' : 'Bitte wählen, wer schenkt.', PICK[d] + '0');
+  }
   let occasionId = $('gOcc').value, newOcc = null;
   if (occasionId === '__new'){ const n = clean($('gOccNew').value); if (!n) return F('Bitte den Namen des Anlasses eingeben.', 'gOccNew');
     const ex = state.occasions.find(o => same(o.name, n)); if (ex) occasionId = ex.id; else { newOcc = Object.assign(createOccasion(), { id: uid(), name: n }); occasionId = newOcc.id; } }
@@ -647,14 +659,13 @@ function readGift(){
   if (gf.kind === 'money' && !amount) return F('Bitte den Betrag eingeben.', 'gAmount');
   if (gf.kind !== 'money' && !what) return F('Bitte eingeben, was geschenkt wurde.', 'gWhat');
   $('gErr').textContent = '';
-  return { gift: { date, occasionId, from: gf.from, to: gf.to, kind: gf.kind, what, amount, note: $('gNote').value.trim() }, newOcc };
+  return { gift: { date, occasionId, from: ids.from, to: ids.to, kind: gf.kind, what, amount, note: $('gNote').value.trim() }, newOcc, added };
 }
 const saveGift = next => once(async () => {
   const r = readGift(); if (!r) return;
   const old = state.gifts.find(g => g.id === gf.id), g = Object.assign(createGift(), old, r.gift, { id: gf.id || uid() });
   const ch = { gifts: old ? state.gifts.map(x => x.id === g.id ? g : x) : state.gifts.concat(g) };
-  const added = gf.added.filter(p => g.from.includes(p.id) || g.to.includes(p.id));
-  if (added.length) ch.persons = state.persons.concat(added);
+  if (r.added.length) ch.persons = state.persons.concat(r.added);
   if (r.newOcc) ch.occasions = state.occasions.concat(r.newOcc);
   /* Übernommene Idee entfernen, ausser das Geschenk ging am Ende an jemand anderen */
   const idea = state.ideas.find(i => i.id === gf.idea && g.to.includes(i.personId));

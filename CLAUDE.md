@@ -29,6 +29,8 @@ Neue Felder immer optional (`create…()` liefert Standardwerte). Schreiben nur 
 - Mehrere Schenkende und Beschenkte pro Geschenk möglich; niemand steht gleichzeitig auf beiden Seiten.
 - Summen: «Geschenkt» = Betrag ÷ Anzahl Schenkende, «Erhalten» = Betrag ÷ Anzahl Beschenkte. In den Zeilen steht der Gesamtbetrag, bei geteilten Geschenken darunter der Anteil.
 - Bei Art «Geld» ist der Betrag Pflicht, sonst die Beschreibung.
+- Personenwahl im Geschenkformular per Dropdown (Wunsch des Nutzers, keine Auswahlfelder/Chips). Weitere Personen über «+ Weitere Person» mit je eigenem Dropdown, letzter Eintrag «+ Neue Person …».
+- Geschenkzeilen kompakt auf zwei Zeilen: Datum ohne Jahr (steht in der Gruppe), Notiz nur als 📝.
 - Neue Personen und Anlässe aus dem Geschenkformular werden erst mit dem Geschenk gespeichert.
 - In Geschenken verwendete Personen und Anlässe lassen sich nicht löschen. Ideen einer gelöschten Person werden mitgelöscht (mit Hinweis).
 - «Demnächst»: nächster Geburtstag jeder Person und Anlässe mit festem Datum, 12 Monate voraus; 29.02. gilt in Nicht-Schaltjahren als 28.02.

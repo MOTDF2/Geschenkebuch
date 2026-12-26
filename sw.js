@@ -1,7 +1,7 @@
 /* index.html/manifest/Navigationen network-first mit no-store, Icons cache-first.
    Bei JEDER Auslieferung CACHE_NAME hochzählen. */
 const PREFIX = 'geschenkebuch-v', NET_WAIT = 4000;
-const CACHE_NAME = 'geschenkebuch-v2';
+const CACHE_NAME = 'geschenkebuch-v3';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 /* Fehler NICHT abfangen: Fehlt eine Datei, scheitert die Installation und die alte Version samt Cache bleibt aktiv. */
